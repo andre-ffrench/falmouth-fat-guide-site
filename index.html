@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Falmouth FTTH FAT Guide</title>
+    <link rel="preconnect" href="https://unpkg.com" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/ol@v9.2.4/ol.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <section class="auth-screen" id="authScreen" aria-label="Access login">
+      <form class="auth-card" id="authForm">
+        <p class="eyebrow">Secure access</p>
+        <h1>Falmouth FAT Guide</h1>
+        <p class="auth-copy">Enter your assigned access code to open the field map.</p>
+        <label class="field">
+          <span>Access code</span>
+          <input id="accessCode" type="password" autocomplete="current-password" required />
+        </label>
+        <button class="primary" type="submit">Open Map</button>
+        <p class="auth-error" id="authError" role="alert"></p>
+      </form>
+    </section>
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="FAT tools">
+        <header class="brand">
+          <div>
+            <p class="eyebrow">FTTH Plant</p>
+            <h1>Falmouth FAT Guide</h1>
+            <p class="session-line"><span id="roleBadge">Guest</span> <button id="signOutBtn" type="button">Sign out</button></p>
+          </div>
+          <button class="icon-button" id="locateBtn" type="button" title="Use my location" aria-label="Use my location">
+            <span aria-hidden="true">◎</span>
+          </button>
+        </header>
+
+        <section class="panel controls" aria-label="Search and filters">
+          <label class="field">
+            <span>Search</span>
+            <input id="searchInput" type="search" placeholder="FAT, FDT, area, pole, landmark" autocomplete="off" />
+          </label>
+
+          <div class="filter-grid">
+            <label class="field">
+              <span>FDT</span>
+              <select id="fdtFilter">
+                <option value="">All FDTs</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Status</span>
+              <select id="statusFilter">
+                <option value="">All statuses</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="unverified">Unverified</option>
+                <option value="issue">Issue</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Map</span>
+              <select id="mapProvider">
+                <option value="satellite">Satellite</option>
+                <option value="carto">Standard</option>
+                <option value="osm">OpenStreetMap</option>
+                <option value="esri">Esri Streets</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="button-row">
+          <button class="primary" id="addFatBtn" type="button">Add FAT</button>
+          <button id="exportBtn" type="button">Export CSV</button>
+          <button id="repairMapBtn" type="button">Repair Map</button>
+          </div>
+          <p class="permission-note" id="permissionNote"></p>
+        </section>
+
+        <section class="panel stats" aria-label="Plant summary">
+          <div>
+            <strong id="totalCount">0</strong>
+            <span>Total FATs</span>
+          </div>
+          <div>
+            <strong id="confirmedCount">0</strong>
+            <span>Confirmed</span>
+          </div>
+          <div>
+            <strong id="issueCount">0</strong>
+            <span>Issues</span>
+          </div>
+        </section>
+
+        <section class="list-section" aria-label="FAT list">
+          <div class="section-title">
+            <h2>Locations</h2>
+            <span id="visibleCount">0 shown</span>
+          </div>
+          <div class="fat-list" id="fatList"></div>
+        </section>
+      </aside>
+
+      <main class="map-area">
+        <div id="map" aria-label="Map of Falmouth FAT locations"></div>
+        <div class="map-banner" id="mapBanner">
+          Tap <strong>Add FAT</strong>, use GPS or click the map, then save field details.
+        </div>
+        <noscript>This app needs JavaScript enabled to show the map.</noscript>
+      </main>
+    </div>
+
+    <dialog id="fatDialog">
+      <form method="dialog" id="fatForm" class="fat-form">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Field record</p>
+            <h2 id="dialogTitle">Add FAT</h2>
+          </div>
+          <button class="icon-button" value="cancel" type="submit" title="Close" aria-label="Close">×</button>
+        </div>
+
+        <input type="hidden" id="fatId" />
+        <div class="form-grid">
+          <label class="field">
+            <span>FAT code</span>
+            <input id="fatCode" required placeholder="Example: FAT-001" />
+          </label>
+          <label class="field">
+            <span>FDT code</span>
+            <input id="fdtCode" required placeholder="Example: FDT-01" />
+          </label>
+          <label class="field">
+            <span>Area</span>
+            <input id="area" placeholder="Example: Hague, Martha Brae, Falmouth town" />
+          </label>
+          <label class="field">
+            <span>Street / landmark</span>
+            <input id="landmark" placeholder="Near shop, school, pole line, lane" />
+          </label>
+          <label class="field">
+            <span>Pole number</span>
+            <input id="poleNumber" placeholder="JPS / internal pole number" />
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select id="status">
+              <option value="unverified">Unverified</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="issue">Issue / access problem</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Total ports</span>
+            <input id="totalPorts" type="number" min="0" step="1" placeholder="8" />
+          </label>
+          <label class="field">
+            <span>Used ports</span>
+            <input id="usedPorts" type="number" min="0" step="1" placeholder="0" />
+          </label>
+          <label class="field">
+            <span>Latitude</span>
+            <input id="latitude" type="number" step="0.000001" required />
+          </label>
+          <label class="field">
+            <span>Longitude</span>
+            <input id="longitude" type="number" step="0.000001" required />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Notes</span>
+          <textarea id="notes" rows="3" placeholder="Access notes, splitter details, customer zone, visual clues"></textarea>
+        </label>
+
+        <div class="dialog-actions">
+          <button id="deleteBtn" class="danger" type="button">Delete</button>
+          <div class="spacer"></div>
+          <button value="cancel" type="submit">Cancel</button>
+          <button class="primary" id="saveBtn" value="default" type="submit">Save FAT</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="https://cdn.jsdelivr.net/npm/ol@v9.2.4/dist/ol.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
